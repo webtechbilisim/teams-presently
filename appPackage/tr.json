@@ -1,5 +1,5 @@
 {
-  "$schema": "https://developer.microsoft.com/json-schemas/teams/v1.17/MicrosoftTeams.Localization.schema.json",
+  "$schema": "https://developer.microsoft.com/json-schemas/teams/v1.25/MicrosoftTeams.Localization.schema.json",
   "name.short": "Presently",
   "name.full": "Presently - Canlı kuruluş şeması ve durum",
   "description.short": "Ekibinizin kuruluş şeması ve kimin şu an müsait olduğu tek ekranda.",

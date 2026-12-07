@@ -62,3 +62,22 @@ jobs:
             if (!m.staticTabs[0].contentUrl.includes('clientId=00000000-0000-0000-0000-000000000000')) process.exit(1);
             console.log('manifest ok:', m.staticTabs[0].contentUrl);
           "
+
+      - name: Package files match the Teams schemas they declare
+        run: |
+          pip install --quiet jsonschema
+          mkdir -p /tmp/pkg && unzip -o -q build/presently-teams.zip -d /tmp/pkg
+          python3 - <<'EOF'
+          import json, glob, urllib.request, jsonschema
+          bad = False
+          for path in sorted(glob.glob("/tmp/pkg/*.json")):
+              doc = json.load(open(path, encoding="utf-8"))
+              url = doc["$schema"]
+              schema = json.load(urllib.request.urlopen(url))
+              errors = list(jsonschema.Draft7Validator(schema).iter_errors(doc))
+              for e in errors:
+                  print(f"{path}: {'/'.join(map(str, e.path))}: {e.message}")
+              bad |= bool(errors)
+              print(("FAIL " if errors else "ok   ") + path + "  <-  " + url)
+          raise SystemExit(1 if bad else 0)
+          EOF
