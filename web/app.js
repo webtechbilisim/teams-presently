@@ -65,7 +65,7 @@
   const state = {
     people: new Map(), rootId: null, meId: null, presence: new Map(), photos: new Map(),
     collapsed: new Set(), view: "tree", query: "", statusFilter: null, panelId: null,
-    inTeams: false, teamsUser: null, lastPresence: null, zoom: 1, centered: false
+    inTeams: false, teamsUser: null, lastPresence: null, zoom: 1, centered: false, bgError: null
   };
 
   const $ = (id) => document.getElementById(id);
@@ -128,20 +128,32 @@
       await msalApp.handleRedirectPromise().catch(() => null);
     }
   }
+  // Silent errors that only a user interaction (sign-in / consent) can fix
+  const needsInteraction = (e) => !!e && (e.name === "InteractionRequiredAuthError" ||
+    /no_account|interaction_required|consent_required|login_required|no_tokens_found|token_renewal/i.test(e.errorCode || ""));
+
+  // interactive=false never opens a popup: it is used by background refreshes, which run
+  // without a user gesture (popups would be blocked). Such failures are surfaced with a
+  // "Sign in" button instead, and the popup only opens from that click.
   async function getToken(interactive) {
-    const account = msalApp.getActiveAccount() || msalApp.getAllAccounts()[0];
-    const req = { scopes: SCOPES, account: account || undefined };
-    try {
-      if (interactive) throw new Error("interactive");
-      const r = await msalApp.acquireTokenSilent(req);
-      if (r.account) msalApp.setActiveAccount(r.account);
-      return r.accessToken;
-    } catch (e) {
-      const hint = state.teamsUser && state.teamsUser.loginHint;
-      const r = await msalApp.acquireTokenPopup(Object.assign({ scopes: SCOPES }, hint ? { loginHint: hint } : {}));
-      if (r.account) msalApp.setActiveAccount(r.account);
-      return r.accessToken;
+    if (!interactive) {
+      const account = msalApp.getActiveAccount() || msalApp.getAllAccounts()[0];
+      try {
+        const r = await msalApp.acquireTokenSilent({ scopes: SCOPES, account: account || undefined });
+        if (r.account) msalApp.setActiveAccount(r.account);
+        return r.accessToken;
+      } catch (e) {
+        if (!needsInteraction(e) && account) throw e;
+        const err = new Error(t("errConsent"));
+        err.needsLogin = true;
+        err.cause = e;
+        throw err;
+      }
     }
+    const hint = state.teamsUser && state.teamsUser.loginHint;
+    const r = await msalApp.acquireTokenPopup(Object.assign({ scopes: SCOPES }, hint ? { loginHint: hint } : {}));
+    if (r.account) msalApp.setActiveAccount(r.account);
+    return r.accessToken;
   }
 
   // ---------- Microsoft Graph ----------
@@ -175,9 +187,31 @@
     while (next) { const r = await graph(next); out = out.concat(r.value || []); next = r["@odata.nextLink"]; }
     return out;
   }
+  // Graph can throttle individual requests inside a $batch even when the batch itself returns 200.
+  // Retry those (honouring Retry-After) so whole subtrees are never dropped silently.
+  const TRANSIENT = (s) => s === 429 || s === 503 || s === 504;
   async function graphBatch(requests) {
-    const r = await graph("/$batch", { method: "POST", body: { requests } });
-    return r.responses || [];
+    const done = new Map();
+    let pending = requests;
+    for (let attempt = 0; pending.length && attempt < 4; attempt++) {
+      const r = await graph("/$batch", { method: "POST", body: { requests: pending } });
+      let wait = 0;
+      const retry = new Set();
+      for (const resp of r.responses || []) {
+        if (TRANSIENT(resp.status)) {
+          const h = resp.headers || {};
+          const ra = parseInt(h["Retry-After"] || h["retry-after"] || "2", 10) || 2;
+          wait = Math.max(wait, ra);
+          retry.add(resp.id);
+        } else {
+          done.set(resp.id, resp);
+        }
+      }
+      pending = pending.filter((q) => retry.has(q.id));
+      if (pending.length) await sleep(Math.min(wait, 30) * 1000);
+    }
+    if (pending.length) throw new Error(t("errThrottled"));
+    return Array.from(done.values());
   }
 
   function toPerson(u, managerId, depth) {
@@ -506,11 +540,33 @@
     if (state.view === "tree" && !state.centered && state.people.size) { state.centered = true; fitChart(); }
     renderPanel();
     observePhotos($("content"));
-    if (state.lastPresence) {
-      $("updated").textContent = t("footer", {
-        n: state.people.size, time: state.lastPresence.toLocaleTimeString(LOCALE), s: CFG.presenceRefreshSeconds
-      });
+    renderFooter();
+  }
+
+  // Footer: last successful update, or a visible warning when background refreshes fail
+  // (so stale presence is never shown as if it were live).
+  function renderFooter() {
+    const el = $("updated");
+    const e = state.bgError;
+    el.parentElement.classList.toggle("stale", !!e);
+    if (!e) {
+      if (state.lastPresence) {
+        el.textContent = t("footer", {
+          n: state.people.size, time: state.lastPresence.toLocaleTimeString(LOCALE), s: CFG.presenceRefreshSeconds
+        });
+      }
+      return;
     }
+    const since = state.lastPresence ? state.lastPresence.toLocaleTimeString(LOCALE) : "—";
+    el.innerHTML = "⚠ " + esc(t("stale", { time: since })) + " " + esc(explain(e)) +
+      (isLoginError(e) ? ' <button class="chip active" id="footerLogin">' + esc(t("signIn")) + "</button>" : "");
+    const btn = $("footerLogin");
+    if (btn) btn.onclick = () => { getToken(true).then(() => refreshAll()).catch(backgroundError); };
+  }
+  function backgroundError(e) {
+    console.error(e);
+    state.bgError = e;
+    renderFooter();
   }
 
   function showState(msg, isError, withLogin) {
@@ -518,7 +574,10 @@
       (withLogin ? '<div style="margin-top:12px"><button class="chip active" id="loginBtn">' + esc(t("signIn")) + '</button></div>' : "") + "</div>";
     if (withLogin) $("loginBtn").onclick = () => { getToken(true).then(() => start()).catch((e) => showState(explain(e), true, true)); };
   }
+  const isLoginError = (e) => !!e && (e.needsLogin || e.name === "InteractionRequiredAuthError" ||
+    e.name === "BrowserAuthError" || /popup|interaction/i.test(e.errorCode || ""));
   function explain(e) {
+    if (e && e.needsLogin) return t("errConsent");
     if (e && e.status === 403) return t("errForbidden");
     if (e && (e.errorCode || "").match(/popup|interaction|consent/i)) return t("errConsent");
     return t("errGeneric", { msg: (e && (e.detail && e.detail.message || e.message)) || e });
@@ -528,6 +587,7 @@
   async function refreshPresence() {
     if (DEMO) loadPresenceDemo(); else await loadPresenceFromGraph();
     state.lastPresence = new Date();
+    state.bgError = null;
     render();
   }
   async function refreshAll() {
@@ -546,16 +606,15 @@
       await refreshAll();
     } catch (e) {
       console.error(e);
-      const needsLogin = e && (e.name === "InteractionRequiredAuthError" || e.name === "BrowserAuthError" || /popup|interaction/i.test(e.errorCode || ""));
-      showState(explain(e), true, needsLogin);
+      showState(explain(e), true, isLoginError(e));
       return;
     }
     if (timersStarted) return;
     timersStarted = true;
-    setInterval(() => { if (!document.hidden) refreshPresence().catch(console.error); }, CFG.presenceRefreshSeconds * 1000);
-    setInterval(() => { refreshAll().catch(console.error); }, CFG.orgRefreshMinutes * 60 * 1000);
+    setInterval(() => { if (!document.hidden) refreshPresence().catch(backgroundError); }, CFG.presenceRefreshSeconds * 1000);
+    setInterval(() => { refreshAll().catch(backgroundError); }, CFG.orgRefreshMinutes * 60 * 1000);
     document.addEventListener("visibilitychange", () => {
-      if (!document.hidden && state.lastPresence && Date.now() - state.lastPresence > CFG.presenceRefreshSeconds * 1000) refreshPresence().catch(console.error);
+      if (!document.hidden && state.lastPresence && Date.now() - state.lastPresence > CFG.presenceRefreshSeconds * 1000) refreshPresence().catch(backgroundError);
     });
   }
 
@@ -565,7 +624,11 @@
     $("search").addEventListener("input", (e) => { clearTimeout(t); t = setTimeout(() => { state.query = e.target.value.trim(); state.centered = false; render(); }, 150); });
     $("viewTree").onclick = () => setView("tree");
     $("viewDept").onclick = () => setView("dept");
-    $("refresh").onclick = () => refreshAll().catch((e) => showState(explain(e), true));
+    $("refresh").onclick = () => {
+      // A user click may open the sign-in popup; with data on screen keep it and warn in the footer
+      const run = state.bgError && isLoginError(state.bgError) ? getToken(true).then(refreshAll) : refreshAll();
+      run.catch((e) => { if (state.people.size) backgroundError(e); else showState(explain(e), true, isLoginError(e)); });
+    };
     $("summary").addEventListener("click", (e) => {
       const chip = e.target.closest("[data-status]");
       if (!chip) return;

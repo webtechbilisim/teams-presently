@@ -31,6 +31,7 @@ window.PRESENTLY_I18N = {
     errConsent: "Sign-in is required to continue.",
     errGeneric: "Something went wrong: {msg}",
     errThrottled: "Microsoft Graph throttled the request too many times (429).",
+    stale: "Not updated since {time}.",
     status: {
       available: "Available", busy: "Busy", dnd: "Do not disturb", away: "Away", ooo: "Out of office", offline: "Offline"
     },
@@ -70,6 +71,7 @@ window.PRESENTLY_I18N = {
     errConsent: "Devam etmek için oturum açmanız gerekiyor.",
     errGeneric: "Bir hata oluştu: {msg}",
     errThrottled: "Microsoft Graph isteği çok kez kısıtladı (429).",
+    stale: "{time} saatinden beri güncellenmedi.",
     status: {
       available: "Uygun", busy: "Meşgul", dnd: "Rahatsız etmeyin", away: "Uzakta", ooo: "Ofis dışında", offline: "Çevrimdışı"
     },
