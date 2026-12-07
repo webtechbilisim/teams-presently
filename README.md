@@ -133,7 +133,7 @@ Teams client ──getContext()──▶ user id · tenant id · locale · theme
 
 ## 🤝 Contributing
 
-Issues and pull requests are welcome. Adding a language only takes one file: see [CONTRIBUTING.md](CONTRIBUTING.md).
+Presently is a community project, and issues, ideas and pull requests are welcome. Adding a language only takes one file. Read [CONTRIBUTING.md](CONTRIBUTING.md) for how changes get in (every change goes through a reviewed pull request), ask questions in [Discussions](https://github.com/webtechbilisim/teams-presently/discussions), report vulnerabilities privately as described in [SECURITY.md](SECURITY.md), and follow the [code of conduct](CODE_OF_CONDUCT.md).
 
 ## 📄 License
 

@@ -1,0 +1,54 @@
+name: Bug report
+description: Something doesn't work as expected
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! Please **never paste access tokens, client secrets or personal data** from your tenant.
+        Security problems go to a private report instead: see the Security tab.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you expect, and what happened instead? Include the exact error text if there is one.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open Presently in Teams
+        2. ...
+    validations:
+      required: true
+  - type: dropdown
+    id: client
+    attributes:
+      label: Where does it happen?
+      multiple: true
+      options:
+        - Teams desktop (Windows)
+        - Teams desktop (macOS)
+        - Teams web
+        - Teams mobile
+        - Browser, outside Teams
+        - Demo mode
+    validations:
+      required: true
+  - type: dropdown
+    id: hosting
+    attributes:
+      label: Hosting
+      options:
+        - Shared site (webtechbilisim.github.io)
+        - Self-hosted copy
+    validations:
+      required: true
+  - type: textarea
+    id: console
+    attributes:
+      label: Browser console output
+      description: Optional. Remove any names, e-mail addresses or IDs from your organization first.
+      render: text

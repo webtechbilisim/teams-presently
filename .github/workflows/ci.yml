@@ -1,0 +1,64 @@
+# Checks every pull request and push to main. The "checks" job is required before merging.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: JavaScript syntax
+        run: for f in web/*.js; do node --check "$f"; done
+
+      - name: Translations have the same keys as English
+        run: |
+          node - <<'EOF'
+          const vm = require("vm"), fs = require("fs");
+          const ctx = { window: {} };
+          vm.runInNewContext(fs.readFileSync("web/i18n.js", "utf8"), ctx);
+          const I = ctx.window.PRESENTLY_I18N;
+          const keys = (o, p = "") => Object.entries(o).flatMap(([k, v]) =>
+            v && typeof v === "object" ? keys(v, p + k + ".") : [p + k]);
+          const en = new Set(keys(I.en));
+          let bad = false;
+          for (const [lang, block] of Object.entries(I)) {
+            const ks = new Set(keys(block));
+            const missing = [...en].filter((k) => !ks.has(k));
+            const extra = [...ks].filter((k) => !en.has(k));
+            if (missing.length || extra.length) {
+              bad = true;
+              console.log(`${lang}: missing [${missing.join(", ")}] extra [${extra.join(", ")}]`);
+            }
+          }
+          if (bad) process.exit(1);
+          console.log("Languages:", Object.keys(I).join(", "));
+          EOF
+
+      - name: Manifest and localization files are valid JSON
+        run: for f in appPackage/*.json; do node -e "JSON.parse(require('fs').readFileSync('$f','utf8'))" && echo "ok $f"; done
+
+      - name: Package script builds a complete Teams package
+        run: |
+          bash -n scripts/package.sh
+          ./scripts/package.sh 00000000-0000-0000-0000-000000000000 "CI"
+          unzip -l build/presently-teams.zip
+          unzip -p build/presently-teams.zip manifest.json > /tmp/manifest.json
+          node -e "
+            const m = JSON.parse(require('fs').readFileSync('/tmp/manifest.json', 'utf8'));
+            const left = JSON.stringify(m).match(/\{\{\w+\}\}/g);
+            if (left) { console.error('Unfilled placeholders:', left); process.exit(1); }
+            if (!m.staticTabs[0].contentUrl.includes('clientId=00000000-0000-0000-0000-000000000000')) process.exit(1);
+            console.log('manifest ok:', m.staticTabs[0].contentUrl);
+          "

@@ -89,6 +89,10 @@ Yönlendirme adresi olarak da `https://<siteniz>/redirect.html` ve `brk-multihub
 - Durum bilgisi belirli aralıklarla sorgulanır, bu sayede sunucuya ihtiyaç olmaz. Graph'taki durum Teams istemcisinin birkaç saniye gerisinde kalabilir.
 - Yalnızca giriş yapan kişinin kendi kiracısındaki kullanıcılar gösterilir.
 
+## 🤝 Katkıda bulunun
+
+Presently bir topluluk projesidir; hata kayıtları, fikirler ve pull request'ler memnuniyetle karşılanır. Değişikliklerin nasıl kabul edildiği (her değişiklik incelenen bir pull request'ten geçer) [CONTRIBUTING.md](CONTRIBUTING.md) dosyasında anlatılır. Sorularınızı [Discussions](https://github.com/webtechbilisim/teams-presently/discussions) bölümünde sorabilirsiniz. Güvenlik açıklarını herkese açık kayıtla değil, [SECURITY.md](SECURITY.md) dosyasında anlatıldığı gibi gizli olarak bildirin. Katılan herkes [davranış kurallarına](CODE_OF_CONDUCT.md) uyar.
+
 ## 📄 Lisans
 
 [MIT](LICENSE)
