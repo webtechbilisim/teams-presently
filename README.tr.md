@@ -35,24 +35,53 @@ Kullanıcının ayarlayacağı bir şey yoktur. **Herkes kendi Teams hesabıyla 
 
 ## 🚀 10 saniyede deneyin
 
+Örnek verilerle görmek için **<https://webtechbilisim.github.io/teams-presently/?demo=1&lang=tr>** adresini açın. Koyu tema için `&theme=dark` ekleyebilirsiniz.
+
+Ya da kendi bilgisayarınızda çalıştırın:
 ```bash
-git clone https://github.com/<kullanici>/presently.git
-cd presently/web && python3 -m http.server 8080
+git clone https://github.com/webtechbilisim/teams-presently.git
+cd teams-presently/web && python3 -m http.server 8080
+# http://localhost:8080/?demo=1&lang=tr
 ```
-Ardından <http://localhost:8080/?demo=1> adresini açın. Koyu tema için `&theme=dark`, Türkçe arayüz için `&lang=tr` ekleyebilirsiniz.
 
 ## 🏢 Kuruluşunuza kurun
 
-1. **`web/` klasörünü HTTPS ile yayınlayın.** Azure Static Web Apps, GitHub Pages, Cloudflare Pages ya da benzeri bir statik barındırma yeterlidir. Derleme adımı yoktur.
-2. **Microsoft Entra ID'de uygulama kaydı oluşturun.**
-   - **Single-page application** platformu ekleyip şu iki yönlendirme adresini girin: `https://<alan-adiniz>/redirect.html` ve `brk-multihub://<alan-adiniz>`.
-   - Microsoft Graph'tan şu **Delegated** izinleri ekleyin: `User.Read`, `User.Read.All`, `Presence.Read.All`. Ardından **Grant admin consent** düğmesine tıklayın.
-3. **Uygulama kimliğini `web/config.js` dosyasına yazın.** Zorunlu tek ayar budur: `clientId: "<client-id>"`.
-4. **Teams paketini oluşturup yükleyin.** `./scripts/package.sh <alan-adiniz> <client-id> "Şirket"` komutu `build/presently-teams.zip` dosyasını üretir. Bu dosyayı Teams yönetim merkezinden yükleyin.
+Presently tek bir ortak adresten sunulur: **`https://webtechbilisim.github.io/teams-presently/`**. Kuruluşunuzun hiçbir şey barındırması gerekmez; yalnızca kendi Entra uygulamasını kaydeder ve kendi Teams paketini yükler. Uygulama kimliğiniz (client ID) bu paketin içinde, sekme adresinde (`index.html?clientId=…`) taşınır. Böylece aynı site her kuruluşa kendi oturum açma ayarıyla hizmet verir.
 
-> 💡 **Tek bir kurulumla birden çok şirkete hizmet vermek mi istiyorsunuz?** Entra uygulamasını **multi-tenant** olarak kaydedin. Presently her kullanıcının kiracısını kendi Teams oturumundan okur. Diğer şirketlerin yalnızca yönetici onayı vermesi yeterlidir.
+Bir Microsoft 365 kiracısı (tenant) ve yönetici onayı verebilecek bir kişi gerekir.
 
-Kiracı, kullanıcı, şemanın kökü ve dil birer ayar **değildir**. Bunlar her zaman kullanıcının kendi Teams girişinden gelir. İsteğe bağlı ayarların (yenileme sıklıkları, derinlik, fotoğraflar) listesi İngilizce README'de bulunur.
+**1. Microsoft Entra ID'de uygulama kaydı oluşturun** (kendi kiracınızda).
+- *App registrations → New registration*; tek kiracılı (single tenant) kayıt yeterlidir.
+- *Authentication → Add a platform →* **Single-page application** seçip şu yönlendirme adreslerini girin:
+  - `https://webtechbilisim.github.io/teams-presently/redirect.html`
+  - `brk-multihub://webtechbilisim.github.io` (Teams içinde sessiz oturum açmayı sağlar)
+- *API permissions → Microsoft Graph → Delegated:* `User.Read`, `User.Read.All`, `Presence.Read.All`
+- **Grant admin consent** düğmesine tıklayın ve **Application (client) ID** değerini kopyalayın.
+
+**2. Teams paketinizi oluşturun:**
+```bash
+./scripts/package.sh <client-id> "Şirket Adı"
+# → build/presently-teams.zip
+```
+Betik, kullanılacak yönlendirme adreslerini de yazdırır. Sürümler arasında aynı Teams uygulama kimliğini korumak için `TEAMS_APP_ID`, güncelleme yayınlarken de `APP_VERSION` (örneğin `1.0.1`) ortam değişkenini kullanın. Linux, macOS ve Windows'ta (Git Bash) çalışır.
+
+**3. Zip dosyasını yükleyin:** **Teams yönetim merkezi** → *Teams apps → Manage apps → Upload*. Ardından bir kurulum ilkesiyle (setup policy) herkese sabitleyebilirsiniz. Yalnızca kendiniz denemek için *Uygulamalar → Uygulamalarınızı yönetin → Özel uygulama yükle* yolunu kullanın.
+
+### Kendi kopyanızı barındırmak
+
+Yalnızca kendi incelediğiniz kodu çalıştırmak isterseniz bu repoyu fork'layıp `web/` klasörünü kendi HTTPS adresinizde yayınlayın; her şey aynı şekilde çalışır. GitHub Pages hazırdır: *Settings → Pages → Source* ayarını **GitHub Actions** yaptığınızda, repodaki iş akışı (`.github/workflows/pages.yml`) `main` dalına yapılan her push'ta `web/` klasörünü yayınlar. Azure Static Web Apps, Cloudflare Pages ya da nginx de olur; derleme adımı yoktur. Paketi oluştururken site adresinizi üçüncü argüman olarak verin:
+```bash
+./scripts/package.sh <client-id> "Şirket Adı" https://presently.sirketiniz.com
+```
+Yönlendirme adresi olarak da `https://<siteniz>/redirect.html` ve `brk-multihub://<alan-adiniz>` kullanın.
+
+`web/config.js` içindeki isteğe bağlı ayarlar (yenileme sıklıkları, derinlik, fotoğraflar) o kurulumu kullanan herkes için geçerlidir; ortak sitede varsayılan değerlerinde kalır. Ayrıntılar İngilizce README'dedir. Kiracı, kullanıcı, şemanın kökü ve dil birer ayar **değildir**; her zaman kullanıcının kendi Teams girişinden gelir.
+
+## 🔐 Güven modeli
+
+- **Kod, kullanıcılarınızın Graph token'larıyla çalışır.** Ortak sitede kullanıcılarınızın yüklediği JavaScript, bu reponun `main` dalında ne varsa odur ve `main` dalına yapılan her push aynı anda bütün kuruluşlarda canlıya çıkar. Kurmadan önce kodu ve geçmişini inceleyin. Hangi sürümün çalıştığını tam olarak kendiniz belirlemek isterseniz kendi kopyanızı barındırın (yukarıya bakın); sistem aynı şekilde çalışır.
+- **URL'deki client ID gizli bir bilgi değildir.** Tek sayfalık uygulamaların istemci kimlikleri tasarım gereği herkese açıktır ve hiçbir yerde istemci sırrı (client secret) kullanılmaz. Sayfayı başka bir `clientId` ile açan biri yalnızca kendi hesabıyla oturum açar ve yalnızca kendi verisini görür.
+- **Veriler kullanıcının cihazından Microsoft Graph dışında hiçbir yere gitmez.** Sunucu, veritabanı ya da analitik araç yoktur. Ayrıntılar için [gizlilik sayfası](https://webtechbilisim.github.io/teams-presently/privacy.html).
 
 ## 📌 Bilinmesi gerekenler
 

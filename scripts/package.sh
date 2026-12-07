@@ -1,8 +1,14 @@
 #!/usr/bin/env bash
-# Builds the Microsoft Teams app package for Presently.
+# Builds an organization's Microsoft Teams app package for Presently.
 #
-# Usage:   ./scripts/package.sh <host-domain> <entra-client-id> [company-name]
-# Example: ./scripts/package.sh presently.contoso.com 00000000-0000-0000-0000-000000000000 "Contoso"
+# Usage:   ./scripts/package.sh <entra-client-id> [company-name] [site-url]
+# Example: ./scripts/package.sh 00000000-0000-0000-0000-000000000000 "Contoso"
+#          ./scripts/package.sh 00000000-0000-0000-0000-000000000000 "Contoso" https://presently.contoso.com
+#
+# site-url is where the web/ folder is served. It defaults to the shared deployment
+# (https://webtechbilisim.github.io/teams-presently); pass your own URL if you host a fork.
+# The client ID is written into the tab URLs (?clientId=...), so the site itself needs no
+# per-organization configuration.
 #
 # Environment:
 #   TEAMS_APP_ID  Keep the same Teams app ID across releases (needed to ship updates).
@@ -12,9 +18,20 @@
 # whichever is available.
 set -euo pipefail
 
-HOST="${1:?host domain required (without https://)}"
-CLIENT="${2:?Entra application (client) ID required}"
-COMPANY="${3:-Contoso}"
+DEFAULT_SITE="https://webtechbilisim.github.io/teams-presently"
+CLIENT="${1:?Entra application (client) ID required}"
+COMPANY="${2:-Contoso}"
+SITE="${3:-$DEFAULT_SITE}"
+
+[[ "$CLIENT" =~ ^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$ ]] \
+  || { echo "Client ID must be a GUID, got: $CLIENT" >&2; exit 1; }
+case "$SITE" in
+  https://*) ;;
+  http://*) echo "Site URL must use HTTPS" >&2; exit 1 ;;
+  *) SITE="https://$SITE" ;;
+esac
+SITE="${SITE%/}"
+HOST="${SITE#https://}"; HOST="${HOST%%/*}"
 
 new_uuid() {
   if [ -r /proc/sys/kernel/random/uuid ]; then cat /proc/sys/kernel/random/uuid
@@ -31,7 +48,8 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="$ROOT/build"
 rm -rf "$OUT" && mkdir -p "$OUT/pkg"
 
-sed -e "s#{{HOST_DOMAIN}}#$HOST#g" -e "s#{{TEAMS_APP_ID}}#$APPID#g" -e "s#{{COMPANY_NAME}}#$COMPANY#g" \
+sed -e "s#{{BASE_URL}}#$SITE#g" -e "s#{{HOST_DOMAIN}}#$HOST#g" -e "s#{{AAD_CLIENT_ID}}#$CLIENT#g" \
+    -e "s#{{TEAMS_APP_ID}}#$APPID#g" -e "s#{{COMPANY_NAME}}#$COMPANY#g" \
     "$ROOT/appPackage/manifest.json" > "$OUT/pkg/manifest.json"
 
 if [ -n "${APP_VERSION:-}" ]; then
@@ -64,5 +82,8 @@ with zipfile.ZipFile(sys.argv[1], "w", zipfile.ZIP_DEFLATED) as z:
 echo "Teams package: $ZIP"
 echo "Teams app ID:  $APPID   (export TEAMS_APP_ID=$APPID to reuse it for updates)"
 echo "Version:       $VERSION   (export APP_VERSION=x.y.z to ship an update)"
-grep -q "clientId: \"$CLIENT\"" "$ROOT/web/config.js" \
-  || echo "Reminder: set clientId: \"$CLIENT\" in web/config.js before deploying the site."
+echo "Site:          $SITE"
+echo
+echo "Entra app redirect URIs (Single-page application platform):"
+echo "  $SITE/redirect.html"
+echo "  brk-multihub://$HOST"

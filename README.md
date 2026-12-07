@@ -44,44 +44,53 @@ There's nothing for users to configure. **Everyone signs in with their own Teams
 
 ## 🚀 Try it in 10 seconds
 
+Open **<https://webtechbilisim.github.io/teams-presently/?demo=1>** to see it with sample data. Add `&theme=dark` or `&lang=tr` to try the theme and language options.
+
+Or run it locally:
 ```bash
-git clone https://github.com/<you>/presently.git
-cd presently/web && python3 -m http.server 8080
+git clone https://github.com/webtechbilisim/teams-presently.git
+cd teams-presently/web && python3 -m http.server 8080
+# http://localhost:8080/?demo=1
 ```
-Then open <http://localhost:8080/?demo=1> to see it with sample data. Add `&theme=dark` or `&lang=tr` to try the theme and language options.
 
 ## 🏢 Install in your organization
 
+Presently is served from one shared address, **`https://webtechbilisim.github.io/teams-presently/`**. Your organization does not host anything: it only registers its own Entra app and uploads its own Teams package. Your client ID travels inside that package, in the tab URL (`index.html?clientId=…`), so the same site serves every organization with its own sign-in.
+
 You need a Microsoft 365 tenant and someone who can grant admin consent.
 
-**1. Host the `web/` folder over HTTPS.** Any static host works: Azure Static Web Apps, GitHub Pages, Cloudflare Pages, Netlify or nginx. There is no build step.
-
-**2. Register an app in Microsoft Entra ID.**
-- *App registrations → New registration*, then add the **Single-page application** platform with these redirect URIs:
-  - `https://<your-domain>/redirect.html`
-  - `brk-multihub://<your-domain>` (enables silent sign-in inside Teams)
+**1. Register an app in Microsoft Entra ID** (in your own tenant).
+- *App registrations → New registration*, single tenant is fine.
+- *Authentication → Add a platform →* **Single-page application**, with these redirect URIs:
+  - `https://webtechbilisim.github.io/teams-presently/redirect.html`
+  - `brk-multihub://webtechbilisim.github.io` (enables silent sign-in inside Teams)
 - *API permissions → Microsoft Graph → Delegated:* `User.Read`, `User.Read.All`, `Presence.Read.All`
-- Click **Grant admin consent**.
+- Click **Grant admin consent**, then copy the **Application (client) ID**.
 
-**3. Paste the client ID into `web/config.js`.** This is the only required setting:
-```js
-window.APP_CONFIG = { clientId: "<application-client-id>" };
-```
-
-**4. Build the Teams package and upload it:**
+**2. Build your Teams package:**
 ```bash
-./scripts/package.sh <your-domain> <application-client-id> "Your Company"
+./scripts/package.sh <application-client-id> "Your Company"
 # → build/presently-teams.zip
 ```
-Upload the zip in the **Teams admin center** under *Teams apps → Manage apps → Upload*. You can then pin it for everyone with a setup policy. For a personal test, use *Apps → Manage your apps → Upload a custom app* instead.
+The script also prints the redirect URIs to use. Set `TEAMS_APP_ID` to keep the same Teams app ID across releases and `APP_VERSION` (e.g. `1.0.1`) when you ship an update. It runs on Linux, macOS and Windows (Git Bash).
 
-> 💡 **Serving several organizations from one deployment?** Register the Entra app as **multi-tenant**. Presently reads each user's tenant from their Teams session, so other organizations only need to grant admin consent.
+**3. Upload the zip** in the **Teams admin center** under *Teams apps → Manage apps → Upload*. You can then pin it for everyone with a setup policy. For a personal test, use *Apps → Manage your apps → Upload a custom app* instead.
+
+### Hosting your own copy
+
+If you'd rather run code you have reviewed yourself, fork this repository and publish `web/` on your own HTTPS host. It works exactly the same way. GitHub Pages is set up for you: the included workflow (`.github/workflows/pages.yml`) deploys `web/` on every push to `main` once *Settings → Pages → Source* is set to **GitHub Actions**. Azure Static Web Apps, Cloudflare Pages or nginx work as well; there is no build step. Then pass your site URL as the third argument:
+```bash
+./scripts/package.sh <application-client-id> "Your Company" https://presently.contoso.com
+```
+and use `https://<your-site>/redirect.html` and `brk-multihub://<your-domain>` as redirect URIs.
 
 ### Optional settings (`web/config.js`)
 
+These apply to everyone using a deployment, so on the shared site they stay at their defaults. Change them in your own copy if you host one.
+
 | Key | Default | What it does |
 |---|---|---|
-| `clientId` | `""` | Entra application (client) ID. Leave it empty for demo mode. |
+| `clientId` | `""` | Fallback Entra client ID when the tab URL carries none. Leave it empty on shared hosting: pages opened without `?clientId=` run in demo mode. |
 | `presenceRefreshSeconds` | `30` | How often presence is polled. |
 | `orgRefreshMinutes` | `30` | How often the reporting tree is reloaded. |
 | `maxDepth` | `6` | How many levels below the signed-in user are loaded. |
@@ -92,6 +101,7 @@ Tenant, user, chart root and language are **not** settings. They always come fro
 ## 🧠 How it works
 
 ```
+Teams tab URL ──?clientId=…──▶ your organization's Entra app
 Teams client ──getContext()──▶ user id · tenant id · locale · theme
      │
      └─ NAA / MSAL ──▶ Microsoft Entra ID (delegated token for the signed-in user)
@@ -101,12 +111,17 @@ Teams client ──getContext()──▶ user id · tenant id · locale · theme
                           └─ GET  /users/{id}/photos/64x64/$value  (lazy)      → avatars
 ```
 
+## 🔐 Trust model
+
+- **The code runs with your users' Graph tokens.** On the shared site, the JavaScript your users load is whatever is on this repository's `main` branch, and every push to `main` goes live for every organization at once. Review the code and its history before you install. If you want to control exactly which version runs, host your own copy (see above): it works the same way.
+- **The client ID in the URL is not a secret.** Single-page app client IDs are public by design, and no client secret is used anywhere. Someone opening the page with a different `clientId` only signs in with their own account and sees their own data.
+- **Data never leaves the user's device except to Microsoft Graph.** There is no backend, database or analytics. See [privacy](https://webtechbilisim.github.io/teams-presently/privacy.html).
+
 ## 📌 Good to know
 
 - The chart is built from the **Manager** attribute in Entra ID. If someone's manager isn't set, they won't appear under anyone.
 - Presence is polled, not pushed, which keeps the app free of a backend. Graph presence can lag the Teams client by a few seconds.
 - Only users in the signed-in user's own tenant are shown.
-- The `clientId` is not a secret. Single-page app client IDs are public by design, and no client secret is used anywhere.
 
 ## 🗺️ Roadmap ideas
 

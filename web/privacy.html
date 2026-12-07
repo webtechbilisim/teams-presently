@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Presently - Privacy</title>
+  <link rel="icon" href="favicon.png" />
+  <style>
+    body { font-family: "Segoe UI", system-ui, sans-serif; max-width: 760px; margin: 40px auto; padding: 0 20px; line-height: 1.55; color: #242424; }
+    h1 { font-size: 26px; } h2 { font-size: 18px; margin-top: 28px; }
+    hr { margin: 40px 0; border: 0; border-top: 1px solid #ddd; }
+    @media (prefers-color-scheme: dark) { body { background: #1f1f1f; color: #e6e6e6; } a { color: #9ea2ff; } hr { border-color: #444; } }
+  </style>
+</head>
+<body>
+  <h1>Presently - Privacy</h1>
+
+  <h2>What Presently does with your data</h2>
+  <p>Presently is a static web page that runs entirely in your browser or Teams client. When you open it, it signs you in with your own Microsoft 365 account and reads the following from Microsoft Graph, on your behalf:</p>
+  <ul>
+    <li>your profile and the profiles of people who report to you, directly or indirectly (name, job title, department, e-mail, phone numbers, office location);</li>
+    <li>the Teams presence of those people;</li>
+    <li>their profile photos.</li>
+  </ul>
+  <p>This data goes straight from Microsoft Graph to your device and is only kept in memory while the page is open. Presently has no server, no database and no analytics. Nothing is sent to, stored by or shared with the publisher of Presently or any third party.</p>
+
+  <h2>Sign-in</h2>
+  <p>Sign-in uses your organization's own Microsoft Entra app registration. Microsoft's sign-in library (MSAL) keeps your sign-in tokens in your browser's local storage so you stay signed in. They are used only to call Microsoft Graph.</p>
+
+  <h2>Hosting</h2>
+  <p>The page files are served by a static web host (GitHub Pages for the shared deployment). Like any web server, the host may log technical request data such as IP addresses under its own privacy policy. Organizations that prefer otherwise can host their own copy of the open-source code.</p>
+
+  <h2>Contact</h2>
+  <p>Questions: open an issue at <a href="https://github.com/webtechbilisim/teams-presently/issues">github.com/webtechbilisim/teams-presently</a>, or contact your organization's Microsoft 365 administrator.</p>
+
+  <hr />
+
+  <h1 lang="tr">Presently - Gizlilik</h1>
+  <div lang="tr">
+    <p>Presently tamamen tarayıcınızda ya da Teams istemcinizde çalışan statik bir web sayfasıdır. Açtığınızda kendi Microsoft 365 hesabınızla oturum açar ve sizin adınıza Microsoft Graph'tan şunları okur: kendi profiliniz ve size doğrudan ya da dolaylı bağlı kişilerin profilleri (ad, unvan, departman, e-posta, telefon, ofis), bu kişilerin Teams durumları ve profil fotoğrafları.</p>
+    <p>Bu veriler Microsoft Graph'tan doğrudan cihazınıza gelir ve yalnızca sayfa açıkken bellekte tutulur. Presently'nin sunucusu, veritabanı ya da analitik aracı yoktur. Hiçbir veri Presently'nin yayıncısına veya üçüncü kişilere gönderilmez, onlar tarafından saklanmaz.</p>
+    <p>Oturum açma, kuruluşunuzun kendi Microsoft Entra uygulama kaydıyla yapılır. Oturum token'ları Microsoft'un kimlik kitaplığı (MSAL) tarafından tarayıcınızın yerel depolamasında tutulur ve yalnızca Microsoft Graph'ı çağırmak için kullanılır.</p>
+    <p>Sayfa dosyaları statik bir barındırma hizmetinden (ortak kurulumda GitHub Pages) sunulur. Her web sunucusu gibi bu hizmet de IP adresi gibi teknik istek bilgilerini kendi gizlilik politikasına göre kaydedebilir. İsteyen kuruluşlar açık kaynak kodun kendi kopyasını kendileri barındırabilir.</p>
+    <p>Sorularınız için <a href="https://github.com/webtechbilisim/teams-presently/issues">GitHub</a> üzerinden kayıt açabilir ya da kuruluşunuzun Microsoft 365 yöneticisine başvurabilirsiniz.</p>
+  </div>
+</body>
+</html>

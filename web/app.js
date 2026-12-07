@@ -6,12 +6,16 @@
 (function () {
   "use strict";
 
+  const params = new URLSearchParams(location.search);
+  const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
   const CFG = Object.assign({
     clientId: "", maxDepth: 6,
     presenceRefreshSeconds: 30, orgRefreshMinutes: 30, loadPhotos: true
   }, window.APP_CONFIG || {});
-
-  const params = new URLSearchParams(location.search);
+  // On shared hosting every organization's Teams package passes its own Entra app ID in the
+  // tab URL (?clientId=...), so one deployment serves many tenants. It overrides config.js.
+  if (GUID.test(params.get("clientId") || "")) CFG.clientId = params.get("clientId");
   const DEMO = params.get("demo") === "1" || !CFG.clientId;
   const GRAPH = "https://graph.microsoft.com/v1.0";
   const SCOPES = ["User.Read", "User.Read.All", "Presence.Read.All"];

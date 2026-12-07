@@ -5,9 +5,9 @@
   "id": "{{TEAMS_APP_ID}}",
   "developer": {
     "name": "{{COMPANY_NAME}}",
-    "websiteUrl": "https://{{HOST_DOMAIN}}",
-    "privacyUrl": "https://{{HOST_DOMAIN}}/privacy",
-    "termsOfUseUrl": "https://{{HOST_DOMAIN}}/terms"
+    "websiteUrl": "{{BASE_URL}}/",
+    "privacyUrl": "{{BASE_URL}}/privacy.html",
+    "termsOfUseUrl": "{{BASE_URL}}/terms.html"
   },
   "name": {
     "short": "Presently",
@@ -26,8 +26,8 @@
     {
       "entityId": "presently",
       "name": "Presently",
-      "contentUrl": "https://{{HOST_DOMAIN}}/index.html",
-      "websiteUrl": "https://{{HOST_DOMAIN}}/index.html",
+      "contentUrl": "{{BASE_URL}}/index.html?clientId={{AAD_CLIENT_ID}}",
+      "websiteUrl": "{{BASE_URL}}/index.html?clientId={{AAD_CLIENT_ID}}",
       "scopes": [
         "personal"
       ]
@@ -35,7 +35,7 @@
   ],
   "configurableTabs": [
     {
-      "configurationUrl": "https://{{HOST_DOMAIN}}/config-tab.html",
+      "configurationUrl": "{{BASE_URL}}/config-tab.html?clientId={{AAD_CLIENT_ID}}",
       "canUpdateConfiguration": false,
       "scopes": [
         "team",

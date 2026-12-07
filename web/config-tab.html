@@ -14,10 +14,12 @@
         }
       });
       microsoftTeams.pages.config.registerOnSaveHandler(function (evt) {
-        var base = location.href.replace(/config-tab\.html.*$/, "");
+        // Keep the query string (it carries ?clientId=... on shared hosting)
+        var url = new URL("index.html", location.href);
+        url.search = location.search;
         microsoftTeams.pages.config.setConfig({
           entityId: "presently", suggestedDisplayName: "Presently",
-          contentUrl: base + "index.html", websiteUrl: base + "index.html"
+          contentUrl: url.href, websiteUrl: url.href
         }).then(function () { evt.notifySuccess(); });
       });
       microsoftTeams.pages.config.setValidityState(true);
