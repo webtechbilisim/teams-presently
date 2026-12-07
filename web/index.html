@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Presently</title>
+  <link rel="icon" href="favicon.png" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="title">
+      <img class="logo" src="favicon.png" alt="" width="22" height="22" />
+      <h1>Presently</h1>
+      <span id="modeBadge" class="badge" data-i18n="demo" hidden>Demo</span>
+    </div>
+    <div class="toolbar">
+      <input id="search" type="search" />
+      <div class="seg" role="tablist">
+        <button id="viewTree" class="active" role="tab" aria-selected="true" data-i18n="viewChart">Chart</button>
+        <button id="viewDept" role="tab" aria-selected="false" data-i18n="viewDept">Departments</button>
+      </div>
+      <div id="zoomCtl" class="seg zoom" hidden>
+        <button id="zoomOut" data-i18n-title="zoomOut">−</button>
+        <button id="zoomFit" data-i18n-title="zoomFit"><span id="zoomVal">100%</span></button>
+        <button id="zoomIn" data-i18n-title="zoomIn">+</button>
+      </div>
+      <button id="refresh" class="icon-btn" data-i18n-title="refresh">⟳</button>
+    </div>
+  </header>
+
+  <section id="summary" class="summary"></section>
+
+  <main id="content" class="content">
+    <div class="state" id="state"></div>
+  </main>
+
+  <aside id="panel" class="panel" hidden>
+    <button id="panelClose" class="icon-btn close" data-i18n-title="close">✕</button>
+    <div id="panelBody"></div>
+  </aside>
+
+  <footer class="footer"><span id="updated"></span></footer>
+
+  <script src="vendor/MicrosoftTeams.min.js"></script>
+  <script src="vendor/msal-browser.min.js"></script>
+  <script src="config.js"></script>
+  <script src="i18n.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

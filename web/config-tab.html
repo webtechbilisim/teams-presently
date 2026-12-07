@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8" /><title>Presently - Setup</title>
+<style>body{font-family:"Segoe UI",sans-serif;padding:24px;color:#242424}</style></head>
+<body>
+  <h2>Presently</h2>
+  <p id="msg">Presently shows your reporting line as a live org chart with Teams presence. Select <b>Save</b> to add the tab.</p>
+  <script src="vendor/MicrosoftTeams.min.js"></script>
+  <script>
+    microsoftTeams.app.initialize().then(function () {
+      microsoftTeams.app.getContext().then(function (ctx) {
+        if (/^tr/i.test((ctx.app && ctx.app.locale) || "")) {
+          document.getElementById("msg").innerHTML = "Presently, size bağlı ekibi Teams durumlarıyla birlikte canlı bir kuruluş şeması olarak gösterir. Sekmeyi eklemek için <b>Kaydet</b>'e tıklayın.";
+        }
+      });
+      microsoftTeams.pages.config.registerOnSaveHandler(function (evt) {
+        var base = location.href.replace(/config-tab\.html.*$/, "");
+        microsoftTeams.pages.config.setConfig({
+          entityId: "presently", suggestedDisplayName: "Presently",
+          contentUrl: base + "index.html", websiteUrl: base + "index.html"
+        }).then(function () { evt.notifySuccess(); });
+      });
+      microsoftTeams.pages.config.setValidityState(true);
+    });
+  </script>
+</body>
+</html>

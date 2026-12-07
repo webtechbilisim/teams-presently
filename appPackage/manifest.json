@@ -1,0 +1,61 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/teams/v1.17/MicrosoftTeams.schema.json",
+  "manifestVersion": "1.17",
+  "version": "1.0.0",
+  "id": "{{TEAMS_APP_ID}}",
+  "developer": {
+    "name": "{{COMPANY_NAME}}",
+    "websiteUrl": "https://{{HOST_DOMAIN}}",
+    "privacyUrl": "https://{{HOST_DOMAIN}}/privacy",
+    "termsOfUseUrl": "https://{{HOST_DOMAIN}}/terms"
+  },
+  "name": {
+    "short": "Presently",
+    "full": "Presently - Live org chart & presence"
+  },
+  "description": {
+    "short": "See your team's org chart and who's available right now.",
+    "full": "Presently turns your Microsoft Entra reporting line into a live, top-down org chart with real-time Teams presence. Every person signs in with their own Teams account and sees the people who report to them, directly or indirectly. It covers available, busy, in a meeting, presenting, away and out-of-office states. Search, filter by status, switch to a department view, and start a chat or call in one click."
+  },
+  "icons": {
+    "color": "color.png",
+    "outline": "outline.png"
+  },
+  "accentColor": "#5B5FC7",
+  "staticTabs": [
+    {
+      "entityId": "presently",
+      "name": "Presently",
+      "contentUrl": "https://{{HOST_DOMAIN}}/index.html",
+      "websiteUrl": "https://{{HOST_DOMAIN}}/index.html",
+      "scopes": [
+        "personal"
+      ]
+    }
+  ],
+  "configurableTabs": [
+    {
+      "configurationUrl": "https://{{HOST_DOMAIN}}/config-tab.html",
+      "canUpdateConfiguration": false,
+      "scopes": [
+        "team",
+        "groupChat"
+      ]
+    }
+  ],
+  "permissions": [
+    "identity"
+  ],
+  "validDomains": [
+    "{{HOST_DOMAIN}}"
+  ],
+  "localizationInfo": {
+    "defaultLanguageTag": "en-us",
+    "additionalLanguages": [
+      {
+        "languageTag": "tr-tr",
+        "file": "tr.json"
+      }
+    ]
+  }
+}

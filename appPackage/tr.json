@@ -1,0 +1,8 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/teams/v1.17/MicrosoftTeams.Localization.schema.json",
+  "name.short": "Presently",
+  "name.full": "Presently - Canlı kuruluş şeması ve durum",
+  "description.short": "Ekibinizin kuruluş şeması ve kimin şu an müsait olduğu tek ekranda.",
+  "description.full": "Presently, Microsoft Entra'daki raporlama ilişkilerinizi Teams durumlarıyla birlikte canlı, yukarıdan aşağı bir kuruluş şemasına dönüştürür. Herkes kendi Teams hesabıyla girer ve kendisine doğrudan ya da dolaylı bağlı kişileri görür. Uygun, meşgul, toplantıda, sunum yapıyor, uzakta ve ofis dışında durumları gösterilir. Arama, durum filtresi ve departman görünümü vardır; tek tıkla sohbet ya da arama başlatılabilir.",
+  "staticTabs[0].name": "Presently"
+}
